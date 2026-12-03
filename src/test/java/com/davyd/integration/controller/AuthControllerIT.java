@@ -136,6 +136,22 @@ class AuthControllerIT {
     }
 
     @Test
+    void shouldNotExposeInvalidPasswordInValidationResponse() throws Exception {
+        String secret = "short-secret";
+        CsrfSession csrf = getCsrf(new MockHttpSession());
+
+        MvcResult result = mockMvc.perform(post("/auth/register")
+                        .session(csrf.session()).header(csrf.headerName(), csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new RegisterRequest("Tester", EMAIL, secret))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("password")))
+                .andReturn();
+
+        assertFalse(result.getResponse().getContentAsString().contains(secret));
+    }
+
+    @Test
     void shouldLoginPersistAuthenticationAndRotateSessionId() throws Exception {
         UserResponse registered = authService.register("Tester", EMAIL, PASSWORD);
         CsrfSession csrf = getCsrf(new MockHttpSession());

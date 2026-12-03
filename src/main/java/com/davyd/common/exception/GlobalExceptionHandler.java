@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 import java.time.LocalDateTime;
+import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -71,7 +72,11 @@ public class GlobalExceptionHandler {
         ErrorResponse error = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(),
                 HttpStatus.BAD_REQUEST.getReasonPhrase(),
-                exception.getMessage(),
+                exception.getBindingResult().getFieldErrors().stream()
+                        .map(fieldError -> fieldError.getField() + ": " + fieldError.getDefaultMessage())
+                        .distinct()
+                        .sorted()
+                        .collect(Collectors.joining("; ")),
                 LocalDateTime.now()
         );
 
@@ -84,7 +89,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleMethodValidation(HandlerMethodValidationException exception){
         HttpStatus status = HttpStatus.BAD_REQUEST;
 
-        return ResponseEntity.badRequest().body(createErrorResponse(status, exception));
+        return ResponseEntity.badRequest().body(new ErrorResponse(
+                status.value(), status.getReasonPhrase(), "Invalid request parameters", LocalDateTime.now()));
     }
 
     @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
@@ -110,7 +116,8 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(status)
-                .body(createErrorResponse(status, exception));
+                .body(new ErrorResponse(status.value(), status.getReasonPhrase(),
+                        "The resource was changed concurrently. Please retry.", LocalDateTime.now()));
     }
 
     @ExceptionHandler(PessimisticLockingFailureException.class)
@@ -121,7 +128,8 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(status)
-                .body(createErrorResponse(status, exception));
+                .body(new ErrorResponse(status.value(), status.getReasonPhrase(),
+                        "The resource is temporarily locked. Please retry.", LocalDateTime.now()));
     }
 
     @ExceptionHandler(UserDeletionNotAllowedException.class)
@@ -161,7 +169,8 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(status)
-                .body(createErrorResponse(status, exception));
+                .body(new ErrorResponse(status.value(), status.getReasonPhrase(),
+                        "The operation conflicts with stored data", LocalDateTime.now()));
     }
 
     @ExceptionHandler(DailyTransferLimitExceededException.class)
