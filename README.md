@@ -88,6 +88,8 @@ Access to another user's protected resource returns **404**, matching a missing 
 5. Include the cookie on authenticated requests and the current CSRF token on `POST`, `PATCH`, `PUT`, and `DELETE` requests. `GET` requests do not require a CSRF token.
 6. Log out with `POST /auth/logout`, using the cookie and current CSRF token.
 
+If registration creates the account but automatic login fails, the response is HTTP 500 with a message confirming the account was created and asking the user to log in separately. Obtain a new CSRF token and session before logging in.
+
 Example registration body:
 
 ```json

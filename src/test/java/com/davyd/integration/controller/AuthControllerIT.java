@@ -1,7 +1,9 @@
 package com.davyd.integration.controller;
 
 import com.davyd.auth.AuthService;
+import com.davyd.auth.AuthController;
 import com.davyd.auth.UserCredentialsRepository;
+import com.davyd.common.exception.GlobalExceptionHandler;
 import com.davyd.auth.dto.request.LoginRequest;
 import com.davyd.auth.dto.request.RegisterRequest;
 import com.davyd.integration.TestcontainersConfiguration;
@@ -20,12 +22,20 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -85,6 +95,39 @@ class AuthControllerIT {
         assertNotEquals(oldSessionId, csrf.session().getId());
         assertCurrentUser(csrf.session(), userId);
         assertOldCsrfRejectedAndFreshTokenAccepted(csrf);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void shouldKeepAccountAndAskUserToLoginWhenAutomaticLoginFails(boolean failSavingSession) throws Exception {
+        AuthenticationManager authenticationManager = mock(AuthenticationManager.class);
+        SessionAuthenticationStrategy sessionStrategy = mock(SessionAuthenticationStrategy.class);
+        SecurityContextRepository contextRepository = mock(SecurityContextRepository.class);
+        if (failSavingSession) {
+            when(authenticationManager.authenticate(any())).thenReturn(
+                    UsernamePasswordAuthenticationToken.authenticated(EMAIL, null, java.util.List.of()));
+            doThrow(new IllegalStateException("session store unavailable"))
+                    .when(contextRepository).saveContext(any(), any(), any());
+        } else {
+            when(authenticationManager.authenticate(any())).thenThrow(new BadCredentialsException("failure"));
+        }
+        MockMvc isolatedMvc = MockMvcBuilders.standaloneSetup(new AuthController(
+                        authService, authenticationManager, sessionStrategy, contextRepository,
+                        mock(com.davyd.user.UserService.class)))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        MockHttpSession failedSession = new MockHttpSession();
+
+        isolatedMvc.perform(post("/auth/register").session(failedSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(validRegistration())))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.message").value(
+                        "Account created, but automatic login failed. Please log in separately."));
+
+        assertTrue(failedSession.isInvalid());
+        assertEquals(1, userRepository.count());
+        assertEquals(1, credentialsRepository.count());
+        assertCurrentUser(login(EMAIL), userRepository.findByEmail(EMAIL).orElseThrow().getId());
     }
 
     @Test
