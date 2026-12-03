@@ -209,6 +209,34 @@ class AuthControllerIT {
         );
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/auth/login", "/auth/register"})
+    void shouldBlockAuthenticationRequestsAfterThirtyAttempts(String endpoint) throws Exception {
+        CsrfSession csrf = getCsrf(new MockHttpSession());
+        String clientIp = "192.0.2.100";
+
+        // An invalid body exercises the real filter and controller validation without expensive password hashing.
+        for (int attempt = 0; attempt < 30; attempt++) {
+            mockMvc.perform(post(endpoint).servletPath(endpoint)
+                            .with(request -> { request.setRemoteAddr(clientIp); return request; })
+                            .session(csrf.session()).header(csrf.headerName(), csrf.token())
+                            .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isBadRequest());
+        }
+
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mockMvc.perform(post(endpoint).servletPath(endpoint)
+                            .with(request -> { request.setRemoteAddr(clientIp); return request; })
+                            .session(csrf.session()).header(csrf.headerName(), csrf.token())
+                            .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isTooManyRequests())
+                    .andExpect(header().string("Retry-After", org.hamcrest.Matchers.matchesPattern("[1-9][0-9]*")));
+        }
+
+        assertEquals(0, userRepository.count());
+        assertEquals(0, credentialsRepository.count());
+    }
+
     @Test
     void shouldReturn401WhenCurrentUserIsRequestedWithoutAuthentication() throws Exception {
         mockMvc.perform(get("/auth/me"))
