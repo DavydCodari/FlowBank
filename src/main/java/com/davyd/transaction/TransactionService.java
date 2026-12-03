@@ -288,14 +288,14 @@ public class TransactionService {
 
     private Sort getSortMethod(TransactionSortingMethod method){
         if (method == null){
-            return Sort.by(Sort.Direction.DESC, "createdAt");
+            return Sort.by(Sort.Direction.DESC, "createdAt", "id");
         }
 
         return switch (method){
-            case CREATED_AT_ASC ->  Sort.by(Sort.Direction.ASC, "createdAt");
-            case CREATED_AT_DESC -> Sort.by(Sort.Direction.DESC, "createdAt");
-            case AMOUNT_DESC -> Sort.by(Sort.Direction.DESC, "amount");
-            case AMOUNT_ASC -> Sort.by(Sort.Direction.ASC, "amount");
+            case CREATED_AT_ASC ->  Sort.by(Sort.Direction.ASC, "createdAt", "id");
+            case CREATED_AT_DESC -> Sort.by(Sort.Direction.DESC, "createdAt", "id");
+            case AMOUNT_DESC -> Sort.by(Sort.Direction.DESC, "amount", "id");
+            case AMOUNT_ASC -> Sort.by(Sort.Direction.ASC, "amount", "id");
         };
     }
 
