@@ -1,10 +1,19 @@
 # FlowBank
 
-**Version 2.0.0**
+**Version 2.1.0**
 
 FlowBank is a banking REST API built with Java, Kotlin, Spring Boot, and PostgreSQL. It implements session-based authentication, account management, deposits, withdrawals, transfers, transaction history, and account analytics.
 
 The project focuses on transactional integrity, ownership-based authorization, concurrency control, idempotency, and automated testing against PostgreSQL.
+
+## What's new in 2.1.0
+
+- Case-insensitive email matching and uniqueness, while preserving the original spelling.
+- Per-IP rate limiting for login and registration.
+- Safer error responses and a clear message if automatic login fails after registration.
+- Protection against exceeding the maximum account balance.
+- Consistent ordering of transaction history when sort values match.
+- Java and Kotlin compilation targeting Java 25.
 
 ## What's new in 2.0.0
 
