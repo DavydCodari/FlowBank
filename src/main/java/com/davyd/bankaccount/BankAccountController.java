@@ -41,11 +41,6 @@ public class BankAccountController {
     )
     @ApiResponses({
             @ApiResponse(
-                    responseCode = "403",
-                    description = "Bank account belongs to another user",
-                    content = @Content
-            ),
-            @ApiResponse(
                     responseCode = "401",
                     description = "Authentication required",
                     content = @Content
@@ -60,7 +55,7 @@ public class BankAccountController {
             ),
             @ApiResponse(
                     responseCode = "404",
-                    description = "Bank account not found"
+                    description = "Bank account not found or not owned by the authenticated user"
             )
     })
     @GetMapping("/{id}")
@@ -158,7 +153,7 @@ public class BankAccountController {
     @ApiResponses({
             @ApiResponse(
                     responseCode = "403",
-                    description = "Bank account belongs to another user, or missing or invalid CSRF token",
+                    description = "Missing or invalid CSRF token",
                     content = @Content
             ),
             @ApiResponse(
@@ -176,7 +171,7 @@ public class BankAccountController {
             ),
             @ApiResponse(
                     responseCode = "404",
-                    description = "Bank account not found"
+                    description = "Bank account not found or not owned by the authenticated user"
             ),
             @ApiResponse(
                     responseCode = "409",
@@ -205,7 +200,7 @@ public class BankAccountController {
     @ApiResponses({
             @ApiResponse(
                     responseCode = "403",
-                    description = "Bank account belongs to another user, or missing or invalid CSRF token",
+                    description = "Missing or invalid CSRF token",
                     content = @Content
             ),
             @ApiResponse(
@@ -223,7 +218,7 @@ public class BankAccountController {
             ),
             @ApiResponse(
                     responseCode = "404",
-                    description = "Bank account not found"
+                    description = "Bank account not found or not owned by the authenticated user"
             ),
             @ApiResponse(
                     responseCode = "409",
@@ -254,7 +249,7 @@ public class BankAccountController {
     @ApiResponses({
             @ApiResponse(
                     responseCode = "403",
-                    description = "Bank account belongs to another user, or missing or invalid CSRF token",
+                    description = "Missing or invalid CSRF token",
                     content = @Content
             ),
             @ApiResponse(
@@ -272,7 +267,7 @@ public class BankAccountController {
             ),
             @ApiResponse(
                     responseCode = "404",
-                    description = "Bank account not found"
+                    description = "Bank account not found or not owned by the authenticated user"
             ),
             @ApiResponse(
                     responseCode = "409",
@@ -304,10 +299,10 @@ public class BankAccountController {
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content),
             @ApiResponse(
                     responseCode = "403",
-                    description = "Bank account belongs to another user, or missing or invalid CSRF token",
+                    description = "Missing or invalid CSRF token",
                     content = @Content
             ),
-            @ApiResponse(responseCode = "404", description = "Bank account not found"),
+            @ApiResponse(responseCode = "404", description = "Bank account not found or not owned by the authenticated user"),
             @ApiResponse(
                     responseCode = "409",
                     description = "Bank account is not ACTIVE, or a concurrent update prevents the change"

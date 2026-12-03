@@ -68,7 +68,9 @@ public class UserController {
                     description = "Current user no longer exists",
                     content = @Content(mediaType = "application/json",
                             schema = @Schema(implementation = ErrorResponse.class))
-            )
+            ),
+            @ApiResponse(responseCode = "409", description = "A concurrent update prevents the name change",
+                    content = @Content(mediaType = "application/json", schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PatchMapping("/me/name")
     public ResponseEntity<UserResponse> changeUserName(
@@ -111,7 +113,7 @@ public class UserController {
             ),
             @ApiResponse(
                     responseCode = "409",
-                    description = "User still has bank accounts or a data integrity constraint prevents deletion",
+                    description = "User still has bank accounts, a concurrent update, or a data integrity constraint prevents deletion",
                     content = @Content(mediaType = "application/json",
                             schema = @Schema(implementation = ErrorResponse.class))
             )

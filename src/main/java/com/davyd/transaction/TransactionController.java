@@ -46,11 +46,6 @@ public class TransactionController {
     @ApiResponses({
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content),
             @ApiResponse(
-                    responseCode = "403",
-                    description = "The authenticated user owns neither account involved in the transaction",
-                    content = @Content
-            ),
-            @ApiResponse(
                     responseCode = "200",
                     description = "Transaction retrieved successfully"
             ),
@@ -60,7 +55,7 @@ public class TransactionController {
             ),
             @ApiResponse(
                     responseCode = "404",
-                    description = "Transaction not found"
+                    description = "Transaction not found or neither participating account belongs to the authenticated user"
             )
     })
     @GetMapping("/{id}")
@@ -83,16 +78,12 @@ public class TransactionController {
                     Returns transactions for a bank account owned by the authenticated user.
                     FROM selects outgoing transactions; TO selects incoming transactions.
                     Omitting direction returns both. Sorting defaults to CREATED_AT_DESC.
-                    sortingMethod overrides the pageable sort parameter.
+                    The pageable sort parameter is ignored; use sortingMethod to choose the order.
+                    Transactions with equal sort values are ordered by ID in the same direction.
                     """
     )
     @ApiResponses({
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content),
-            @ApiResponse(
-                    responseCode = "403",
-                    description = "Bank account belongs to another user",
-                    content = @Content
-            ),
             @ApiResponse(
                     responseCode = "200",
                     description = "Bank account transactions retrieved successfully"
@@ -103,7 +94,7 @@ public class TransactionController {
             ),
             @ApiResponse(
                     responseCode = "404",
-                    description = "Bank account not found"
+                    description = "Bank account not found or not owned by the authenticated user"
             )
     })
     @GetMapping("/by-account/{accountId}")
@@ -117,7 +108,7 @@ public class TransactionController {
             @RequestParam(required = false)
             TransactionDirection direction,
 
-            @Parameter(description = "Defaults to CREATED_AT_DESC; overrides pageable sort")
+            @Parameter(description = "Defaults to CREATED_AT_DESC; pageable sort is ignored")
             @RequestParam(required = false)
             TransactionSortingMethod sortingMethod,
 
@@ -143,7 +134,7 @@ public class TransactionController {
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content),
             @ApiResponse(
                     responseCode = "403",
-                    description = "Source account belongs to another user, or missing or invalid CSRF token",
+                    description = "Missing or invalid CSRF token",
                     content = @Content
             ),
             @ApiResponse(
@@ -156,7 +147,7 @@ public class TransactionController {
             ),
             @ApiResponse(
                     responseCode = "404",
-                    description = "Source or destination bank account not found"
+                    description = "Source or destination account not found, or source account is not owned by the authenticated user"
             ),
             @ApiResponse(
                     responseCode = "409",
@@ -203,7 +194,7 @@ public class TransactionController {
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content),
             @ApiResponse(
                     responseCode = "403",
-                    description = "Bank account belongs to another user, or missing or invalid CSRF token",
+                    description = "Missing or invalid CSRF token",
                     content = @Content
             ),
             @ApiResponse(
@@ -216,7 +207,7 @@ public class TransactionController {
             ),
             @ApiResponse(
                     responseCode = "404",
-                    description = "Bank account not found"
+                    description = "Bank account not found or not owned by the authenticated user"
             ),
             @ApiResponse(
                     responseCode = "409",
@@ -258,7 +249,7 @@ public class TransactionController {
             @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content),
             @ApiResponse(
                     responseCode = "403",
-                    description = "Bank account belongs to another user, or missing or invalid CSRF token",
+                    description = "Missing or invalid CSRF token",
                     content = @Content
             ),
             @ApiResponse(
@@ -271,7 +262,7 @@ public class TransactionController {
             ),
             @ApiResponse(
                     responseCode = "404",
-                    description = "Bank account not found"
+                    description = "Bank account not found or not owned by the authenticated user"
             ),
             @ApiResponse(
                     responseCode = "409",

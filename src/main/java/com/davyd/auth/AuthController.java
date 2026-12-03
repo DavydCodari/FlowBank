@@ -97,7 +97,8 @@ public class AuthController {
                     ),
                     @ApiResponse(
                             responseCode = "500",
-                            description = "Account created, but automatic login failed; log in separately",
+                            description = "Unexpected server error. If the account was created but automatic login "
+                                    + "failed, the response confirms account creation and asks the user to log in separately",
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = ErrorResponse.class))
                     ),
@@ -111,6 +112,11 @@ public class AuthController {
                             description = "Email already exists or a data integrity constraint is violated",
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = ErrorResponse.class))
+                    ),
+                    @ApiResponse(
+                            responseCode = "429",
+                            description = "Too many registration requests; Retry-After gives the wait time in seconds",
+                            content = @Content
                     )
             }
     )
@@ -162,6 +168,9 @@ public class AuthController {
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = ErrorResponse.class))),
                     @ApiResponse(responseCode = "403", description = "Missing or invalid CSRF token",
+                            content = @Content),
+                    @ApiResponse(responseCode = "429",
+                            description = "Too many login requests; Retry-After gives the wait time in seconds",
                             content = @Content)
             }
     )

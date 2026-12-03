@@ -9,6 +9,7 @@ import com.davyd.auth.dto.request.RegisterRequest;
 import com.davyd.integration.TestcontainersConfiguration;
 import com.davyd.user.UserRepository;
 import com.davyd.user.dto.response.UserResponse;
+import com.davyd.security.principal.FlowBankPrincipal;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -68,6 +70,23 @@ class AuthControllerIT {
         assertFalse(csrf.parameterName().isBlank());
         mockMvc.perform(get("/auth/me").session(csrf.session()))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void shouldPublishCurrentOpenApiResponseDescriptions() throws Exception {
+        mockMvc.perform(get("/v3/api-docs")
+                        .with(user(new FlowBankPrincipal(1L, EMAIL, "unused"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/auth/login'].post.responses['429'].description")
+                        .value(org.hamcrest.Matchers.containsString("Retry-After")))
+                .andExpect(jsonPath("$.paths['/auth/register'].post.responses['500'].description")
+                        .value(org.hamcrest.Matchers.containsString("If the account was created")))
+                .andExpect(jsonPath("$.paths['/accounts/{id}'].get.responses['404'].description")
+                        .value(org.hamcrest.Matchers.containsString("not owned")))
+                .andExpect(jsonPath("$.paths['/transactions/by-account/{accountId}'].get.description")
+                        .value(org.hamcrest.Matchers.containsString("pageable sort parameter is ignored")))
+                .andExpect(jsonPath("$.paths['/analytics/accounts/{id}'].get.responses['404'].description")
+                        .value(org.hamcrest.Matchers.containsString("not owned")));
     }
 
     @Test

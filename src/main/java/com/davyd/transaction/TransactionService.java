@@ -11,6 +11,7 @@ import com.davyd.bankaccount.BankAccountRepository;
 import com.davyd.transaction.dto.TransactionDirection;
 import com.davyd.transaction.dto.TransactionSortingMethod;
 import com.davyd.common.util.Validation;
+import com.davyd.common.exception.InvalidInputException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -108,7 +109,7 @@ public class TransactionService {
         idempotencyKey = Validation.validateIdempotencyKey(idempotencyKey);
 
         if (fromAccountId == toAccountId){
-            throw new IllegalArgumentException("Bank accounts cannot be the same");
+            throw new InvalidInputException("Bank accounts cannot be the same");
         }
 
         long fromAccountOwnerId = bankAccountRepository.findOwnerIdByAccountId(fromAccountId)

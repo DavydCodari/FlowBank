@@ -15,7 +15,10 @@ public class OpenApiConfig {
                         .title("FlowBank API")
                         .description(
                                 "REST API for managing users, bank accounts "
-                                        + "and money transactions with auth functionality"
+                                        + "and money transactions with auth functionality. "
+                                        + "Invalid input or malformed requests return 400. "
+                                        + "Unexpected server errors can return 500; internal error details are not included "
+                                        + "in the generic error response."
                         )
                         .version("2.0.0")
                 );
