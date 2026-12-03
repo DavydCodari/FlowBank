@@ -3,6 +3,7 @@ package com.davyd.integration.service;
 import com.davyd.bankaccount.exception.BankAccountNotFoundException;
 import com.davyd.bankaccount.exception.DailyTransferLimitExceededException;
 import com.davyd.bankaccount.exception.InvalidAccountStatusException;
+import com.davyd.bankaccount.exception.MaximumBalanceExceededException;
 import com.davyd.transaction.dto.TransactionDirection;
 import com.davyd.transaction.dto.TransactionSortingMethod;
 import com.davyd.bankaccount.dto.response.BankAccountResponse;
@@ -67,6 +68,27 @@ public class TransactionServiceIT extends BaseServiceIT {
         BankAccountResponse resultAccount = bankAccountService.getAccount(bankAccountResponse.ownerId(), bankAccountResponse.id());
 
         assertEquals(transactionResponse.amount(), resultAccount.balance());
+    }
+
+    @Test
+    void shouldRollbackDepositAndTransferWhenDestinationBalanceWouldOverflow() {
+        UserResponse user = userService.createUser("Davyd", "davyd@gmail.com");
+        BankAccountResponse from = bankAccountService.createAccount(user.id());
+        BankAccountResponse to = bankAccountService.createAccount(user.id());
+        BigDecimal maximum = new BigDecimal("99999999999999999.99");
+        transactionService.deposit(user.id(), from.id(), new BigDecimal("1.00"), "source-funds");
+        transactionService.deposit(user.id(), to.id(), maximum, "maximum-balance");
+
+        assertThrows(MaximumBalanceExceededException.class,
+                () -> transactionService.deposit(user.id(), to.id(), new BigDecimal("0.01"), "overflow-deposit"));
+        assertThrows(MaximumBalanceExceededException.class,
+                () -> transactionService.transfer(user.id(), from.id(), to.id(), new BigDecimal("0.01"), "overflow-transfer"));
+
+        assertEquals(new BigDecimal("1.00"), bankAccountService.getAccount(user.id(), from.id()).balance());
+        assertEquals(maximum, bankAccountService.getAccount(user.id(), to.id()).balance());
+        assertEquals(2, transactionRepository.count());
+        assertTrue(transactionRepository.findByIdempotencyKey("overflow-deposit").isEmpty());
+        assertTrue(transactionRepository.findByIdempotencyKey("overflow-transfer").isEmpty());
     }
 
     @Test

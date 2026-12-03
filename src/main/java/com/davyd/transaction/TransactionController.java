@@ -160,7 +160,7 @@ public class TransactionController {
             ),
             @ApiResponse(
                     responseCode = "409",
-                    description = "Inactive account, insufficient funds, outgoing limit exceeded, idempotency conflict or concurrent operation conflict"
+                    description = "Inactive account, insufficient funds, outgoing limit or destination balance exceeded, idempotency conflict or concurrent operation conflict"
             )
     })
     @PostMapping("/transfer")
@@ -275,7 +275,7 @@ public class TransactionController {
             ),
             @ApiResponse(
                     responseCode = "409",
-                    description = "Inactive account, idempotency conflict or concurrent operation conflict"
+                    description = "Inactive account, maximum balance exceeded, idempotency conflict or concurrent operation conflict"
             )
     })
     @PostMapping("/deposit")

@@ -2,6 +2,7 @@ package com.davyd.unit.models;
 
 import com.davyd.transaction.exception.InsufficientFundsException;
 import com.davyd.bankaccount.exception.InvalidAccountStatusException;
+import com.davyd.bankaccount.exception.MaximumBalanceExceededException;
 import com.davyd.bankaccount.AccountStatus;
 import com.davyd.bankaccount.BankAccount;
 import com.davyd.user.User;
@@ -44,6 +45,16 @@ class BankAccountTest {
         account.deposit(new BigDecimal("50.00"));
 
         assertEquals(new BigDecimal("150.00"), account.getBalance());
+    }
+
+    @Test
+    void shouldAllowMaximumBalanceButRejectExceedingIt() {
+        account.deposit(new BigDecimal("99999999999999999.98"));
+        account.deposit(new BigDecimal("0.01"));
+        assertEquals(BankAccount.MAXIMUM_BALANCE, account.getBalance());
+
+        assertThrows(MaximumBalanceExceededException.class, () -> account.deposit(new BigDecimal("0.01")));
+        assertEquals(BankAccount.MAXIMUM_BALANCE, account.getBalance());
     }
 
     @Test
