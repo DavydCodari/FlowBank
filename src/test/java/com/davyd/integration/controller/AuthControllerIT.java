@@ -248,8 +248,38 @@ class AuthControllerIT {
         return Stream.of(
                 new LoginRequest("", PASSWORD),
                 new LoginRequest("invalid-email", PASSWORD),
-                new LoginRequest(EMAIL, "")
+                new LoginRequest(EMAIL, ""),
+                new LoginRequest(EMAIL, "a".repeat(129))
         );
+    }
+
+    @Test
+    void shouldRejectOversizedLoginPasswordWithoutExposingIt() throws Exception {
+        String password = "s".repeat(129);
+        CsrfSession csrf = getCsrf(new MockHttpSession());
+
+        MvcResult result = mockMvc.perform(post("/auth/login")
+                        .session(csrf.session()).header(csrf.headerName(), csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(EMAIL, password))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("password")))
+                .andReturn();
+        assertFalse(result.getResponse().getContentAsString().contains(password));
+    }
+
+    @Test
+    void shouldAllowLoginWithMaximumLengthPassword() throws Exception {
+        String password = "p".repeat(128);
+        UserResponse registered = authService.register("Tester", EMAIL, password);
+        CsrfSession csrf = getCsrf(new MockHttpSession());
+
+        mockMvc.perform(post("/auth/login")
+                        .session(csrf.session()).header(csrf.headerName(), csrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(EMAIL, password))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(registered.id()));
     }
 
     @ParameterizedTest
