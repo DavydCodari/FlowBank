@@ -100,7 +100,7 @@ public class TransactionServiceTest {
 
         Sort sort = Sort.by(
                 Sort.Direction.DESC,
-                "createdAt"
+                "createdAt", "id"
         );
 
         Pageable pageable = PageRequest.of(0, 20, sort);
@@ -145,7 +145,7 @@ public class TransactionServiceTest {
 
         Sort sort = Sort.by(
                 Sort.Direction.ASC,
-                "amount"
+                "amount", "id"
         );
 
         Pageable pageable = PageRequest.of(0, 20, sort);
@@ -190,7 +190,7 @@ public class TransactionServiceTest {
 
         Sort sort = Sort.by(
                 Sort.Direction.DESC,
-                "createdAt"
+                "createdAt", "id"
         );
 
         Pageable pageable = PageRequest.of(0, 20, sort);
@@ -274,7 +274,7 @@ public class TransactionServiceTest {
 
         Sort expectedSort = Sort.by(
                 Sort.Direction.DESC,
-                "createdAt"
+                "createdAt", "id"
         );
 
         Pageable inputPageable = PageRequest.of(0, 20);

@@ -12,6 +12,9 @@ import com.davyd.transaction.exception.InsufficientFundsException;
 import com.davyd.transaction.exception.TransactionNotFoundException;
 import com.davyd.user.dto.response.UserResponse;
 import com.davyd.transaction.TransactionType;
+import com.davyd.transaction.Transaction;
+import com.davyd.transaction.TransactionRepository;
+import com.davyd.bankaccount.BankAccountRepository;
 import com.davyd.bankaccount.BankAccountService;
 import com.davyd.transaction.TransactionService;
 import com.davyd.user.UserService;
@@ -24,6 +27,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -38,6 +44,9 @@ public class TransactionServiceIT extends BaseServiceIT {
 
     @Autowired
     private TransactionService transactionService;
+
+    @Autowired private TransactionRepository transactionRepository;
+    @Autowired private BankAccountRepository bankAccountRepository;
 
 
     @Test
@@ -867,6 +876,38 @@ public class TransactionServiceIT extends BaseServiceIT {
                         pageable
                 )
         );
+    }
+
+    @ParameterizedTest
+    @EnumSource(TransactionSortingMethod.class)
+    void shouldOrderTiedTransactionsConsistentlyAcrossPages(TransactionSortingMethod sortingMethod) {
+        UserResponse user = userService.createUser("Davyd", "davyd@gmail.com");
+        BankAccountResponse from = bankAccountService.createAccount(user.id());
+        BankAccountResponse to = bankAccountService.createAccount(user.id());
+        var fromEntity = bankAccountRepository.findById(from.id()).orElseThrow();
+        var toEntity = bankAccountRepository.findById(to.id()).orElseThrow();
+        LocalDateTime timestamp = LocalDateTime.of(2026, 1, 1, 12, 0);
+        List<Long> expected = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            expected.add(transactionRepository.saveAndFlush(new Transaction(
+                    TransactionType.TRANSFER, fromEntity, toEntity, new BigDecimal("10.00"),
+                    timestamp, "tied-" + i)).getId());
+        }
+        if (sortingMethod == TransactionSortingMethod.CREATED_AT_DESC ||
+                sortingMethod == TransactionSortingMethod.AMOUNT_DESC) {
+            Collections.reverse(expected);
+        }
+
+        for (TransactionDirection direction : new TransactionDirection[]{null, TransactionDirection.FROM, TransactionDirection.TO}) {
+            long accountId = direction == TransactionDirection.TO ? to.id() : from.id();
+            List<Long> actual = new ArrayList<>();
+            for (int page = 0; page < 3; page++) {
+                actual.addAll(transactionService.getTransactionsByAccount(user.id(), accountId, direction,
+                        sortingMethod, PageRequest.of(page, 2)).getContent().stream()
+                        .map(TransactionResponse::id).toList());
+            }
+            assertEquals(expected, actual);
+        }
     }
 
     @ParameterizedTest
