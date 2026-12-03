@@ -68,6 +68,8 @@ FlowBank uses the `JSESSIONID` session cookie. Registration and login save authe
 
 The public application endpoints are `GET /auth/csrf`, `POST /auth/register`, and `POST /auth/login`. Registration and login still require a valid CSRF token. The security filter permits logout, which also requires CSRF protection.
 
+Login and registration each allow 30 CSRF-valid requests per client IP in a one-minute window, including successful and failed attempts. Excess requests receive HTTP 429 with a `Retry-After` header. The limit is stored in memory per application instance and resets on restart. The client address is taken from the servlet request, not directly from forwarded headers. Behind a reverse proxy, configure trusted client-address handling at the proxy and application server; otherwise clients may share the proxy's limit. For a public or multi-instance deployment, use shared, proxy-aware rate limiting at the edge as well: this local limit alone cannot stop distributed attacks or protect the CSRF endpoint.
+
 Other application endpoints require authentication:
 
 - Account operations and analytics require account ownership.
