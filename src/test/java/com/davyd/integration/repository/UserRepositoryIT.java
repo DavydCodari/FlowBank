@@ -100,6 +100,16 @@ public class UserRepositoryIT {
     }
 
     @Test
+    void shouldMatchAndEnforceEmailUniquenessIgnoringCase() {
+        userRepository.saveAndFlush(new User("Davyd", "Davyd@Example.com"));
+        flushAndClearPersistenceContext();
+        assertTrue(userRepository.existsByEmail("DAVYD@example.COM"));
+        assertEquals("Davyd@Example.com", userRepository.findByEmail("davyd@example.com").orElseThrow().getEmail());
+        assertThrows(DataIntegrityViolationException.class,
+                () -> userRepository.saveAndFlush(new User("Other", "davyd@example.COM")));
+    }
+
+    @Test
     void shouldSaveAndGetManyUsers(){
         String name = "Same";
         String email = "1@gmail.com";

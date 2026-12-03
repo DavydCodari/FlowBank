@@ -23,6 +23,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.times;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 
 import static com.davyd.support.ConcurrencyTestUtils.awaitOrThrow;
 
@@ -40,7 +41,7 @@ public class UserServiceConcurrencyIT extends BaseServiceIT {
     private BankAccountRepository bankAccountRepository;
 
     @Test
-    void shouldThrowWhenCreatingConcurrentUserWithSameEmail() throws Exception {
+    void shouldThrowWhenCreatingConcurrentUserWithSameEmailIgnoringCase() throws Exception {
         ExecutorService executor = Executors.newFixedThreadPool(2);
 
         CyclicBarrier barrier = new CyclicBarrier(2);
@@ -53,12 +54,12 @@ public class UserServiceConcurrencyIT extends BaseServiceIT {
             // so the database constraint resolves the race
             barrier.await(10, TimeUnit.SECONDS);
             return false;
-        }).when(userRepository).existsByEmail(userEmail);
+        }).when(userRepository).existsByEmail(anyString());
 
         try {
             Future<UserResponse> f1 = executor.submit(() -> userService.createUser(userName, userEmail));
 
-            Future<UserResponse> f2 = executor.submit(() -> userService.createUser(userName, userEmail));
+            Future<UserResponse> f2 = executor.submit(() -> userService.createUser(userName, "davyd@GMAIL.com"));
 
             int successful = 0;
             int failed = 0;
@@ -80,7 +81,7 @@ public class UserServiceConcurrencyIT extends BaseServiceIT {
             assertEquals(1, failed);
 
             verify(userRepository, times(2))
-                    .existsByEmail(userEmail);
+                    .existsByEmail(anyString());
 
             verify(userRepository, times(2))
                     .saveAndFlush(any(User.class));
