@@ -2,6 +2,7 @@ package com.davyd.common.exception;
 
 import com.davyd.bankaccount.exception.DailyTransferLimitExceededException;
 import com.davyd.bankaccount.exception.InvalidAccountStatusException;
+import com.davyd.bankaccount.exception.MaximumBalanceExceededException;
 import com.davyd.common.exception.dto.ErrorResponse;
 import com.davyd.transaction.exception.IdempotencyKeyConflictException;
 import com.davyd.transaction.exception.InsufficientFundsException;
@@ -63,6 +64,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(status)
                 .body(createErrorResponse(status, exception));
+    }
+
+    @ExceptionHandler(MaximumBalanceExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaximumBalanceExceeded(MaximumBalanceExceededException exception) {
+        HttpStatus status = HttpStatus.CONFLICT;
+        return ResponseEntity.status(status).body(createErrorResponse(status, exception));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -70,6 +70,23 @@ class TransactionControllerIT {
     }
 
     @Test
+    void shouldReturnConflictWhenDepositExceedsMaximumBalance() throws Exception {
+        UserResponse owner = userService.createUser("Owner", "owner@example.com");
+        BankAccountResponse account = bankAccountService.createAccount(owner.id());
+        transactionService.deposit(owner.id(), account.id(), new BigDecimal("99999999999999999.99"), "setup-max");
+
+        mockMvc.perform(post("/transactions/deposit")
+                        .header("Idempotency-Key", "overflow")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CreateExternalTransactionRequest(account.id(), new BigDecimal("0.01"))))
+                        .with(user(new FlowBankPrincipal(owner.id(), owner.email(), "unused")))
+                        .with(csrf()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("The transaction would exceed the maximum account balance"));
+    }
+
+    @Test
     void shouldReturn404WhenGettingAnotherUsersTransaction() throws Exception {
         UserResponse owner = userService.createUser("Owner", "owner@example.com");
         UserResponse otherUser = userService.createUser("Other", "other@example.com");

@@ -2,6 +2,7 @@ package com.davyd.bankaccount;
 
 import com.davyd.transaction.exception.InsufficientFundsException;
 import com.davyd.bankaccount.exception.InvalidAccountStatusException;
+import com.davyd.bankaccount.exception.MaximumBalanceExceededException;
 import com.davyd.user.User;
 import com.davyd.common.util.Validation;
 import jakarta.persistence.*;
@@ -37,6 +38,7 @@ public class BankAccount {
 
     // Changing this default may break tests
     public static final BigDecimal DEFAULT_DAILY_OUTGOING_LIMIT = new BigDecimal("1000.00");
+    public static final BigDecimal MAXIMUM_BALANCE = new BigDecimal("99999999999999999.99");
 
     protected BankAccount() {
     }
@@ -66,7 +68,11 @@ public class BankAccount {
 
     public void deposit(BigDecimal amount) {
         validateActive();
-        balance = balance.add(Validation.validateMoney(amount));
+        BigDecimal newBalance = balance.add(Validation.validateMoney(amount));
+        if (newBalance.compareTo(MAXIMUM_BALANCE) > 0) {
+            throw new MaximumBalanceExceededException();
+        }
+        balance = newBalance;
     }
 
     public void withdraw(BigDecimal amount) {

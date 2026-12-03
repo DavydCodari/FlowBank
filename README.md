@@ -54,6 +54,7 @@ The project focuses on transactional integrity, ownership-based authorization, c
 The outgoing limit applies to a **rolling 24-hour window**, rather than a calendar day. Withdrawals and outgoing transfers count toward it; deposits do not.
 
 Money uses `BigDecimal` in application code and `NUMERIC(19, 2)` in PostgreSQL. Operation amounts must be positive, with at most 17 integer digits and two decimal places.
+An account balance cannot exceed `99999999999999999.99`. Deposits or incoming transfers that would exceed this maximum are rejected with HTTP 409; no balances or transaction records are changed.
 
 ### History and analytics
 
