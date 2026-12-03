@@ -2,6 +2,7 @@ package com.davyd.transaction;
 
 import com.davyd.bankaccount.BankAccount;
 import com.davyd.common.util.Validation;
+import com.davyd.common.exception.InvalidInputException;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -60,11 +61,11 @@ public class Transaction {
         amount = Validation.validateMoney(amount);
 
         if (idempotencyKey.length() > 100){
-            throw new IllegalArgumentException("Idempotency key cannot exceed 100 characters");
+            throw new InvalidInputException("Idempotency key cannot exceed 100 characters");
         }
 
         if (fromAccount == toAccount) {
-            throw new IllegalArgumentException("Bank accounts must be different for one transaction");
+            throw new InvalidInputException("Bank accounts must be different for one transaction");
         }
 
         this.fromAccount = fromAccount;

@@ -44,13 +44,8 @@ class AnalyticsController(private val analyticsService: AnalyticsService) {
             content = [Content()]
         ),
         ApiResponse(
-            responseCode = "403",
-            description = "Bank account belongs to another user",
-            content = [Content()]
-        ),
-        ApiResponse(
             responseCode = "404",
-            description = "Bank account not found"
+            description = "Bank account not found or not owned by the authenticated user"
         )
     ])
     @GetMapping("accounts/{id}")

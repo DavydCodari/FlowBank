@@ -19,12 +19,17 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException exception) {
         HttpStatus status = HttpStatus.UNAUTHORIZED;
@@ -100,11 +105,26 @@ public class GlobalExceptionHandler {
                 status.value(), status.getReasonPhrase(), "Invalid request parameters", LocalDateTime.now()));
     }
 
-    @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
-    public ResponseEntity<ErrorResponse> handleIllegalExceptions(RuntimeException exception){
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, HttpMessageNotReadableException.class})
+    public ResponseEntity<ErrorResponse> handleMalformedRequest(Exception exception) {
+        HttpStatus status = HttpStatus.BAD_REQUEST;
+        return ResponseEntity.badRequest().body(new ErrorResponse(status.value(), status.getReasonPhrase(),
+                "Invalid request format or parameter", LocalDateTime.now()));
+    }
+
+    @ExceptionHandler(InvalidInputException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidInput(InvalidInputException exception){
         HttpStatus status = HttpStatus.BAD_REQUEST;
 
         return ResponseEntity.badRequest().body(createErrorResponse(status, exception));
+    }
+
+    @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
+    public ResponseEntity<ErrorResponse> handleUnexpectedIllegalException(RuntimeException exception) {
+        log.error("Unexpected application exception of type {}", exception.getClass().getName());
+        HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
+        return ResponseEntity.status(status).body(new ErrorResponse(status.value(), status.getReasonPhrase(),
+                "An unexpected error occurred", LocalDateTime.now()));
     }
 
     @ExceptionHandler(InvalidAccountStatusException.class)

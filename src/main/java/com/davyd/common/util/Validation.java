@@ -1,6 +1,7 @@
 package com.davyd.common.util;
 
 import org.hibernate.exception.ConstraintViolationException;
+import com.davyd.common.exception.InvalidInputException;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
@@ -16,14 +17,14 @@ public final class Validation {
 
     public static <T> T validateNotNull(T value, String fieldName) {
         if (value == null) {
-            throw new IllegalArgumentException(fieldName + " cannot be null");
+            throw new InvalidInputException(fieldName + " cannot be null");
         }
         return value;
     }
 
     public static <T> T validateNull(T value, String fieldName) {
         if (value != null) {
-            throw new IllegalArgumentException(fieldName + " must be null");
+            throw new InvalidInputException(fieldName + " must be null");
         }
         return value;
     }
@@ -32,7 +33,7 @@ public final class Validation {
         validateNotNull(value, fieldName);
 
         if (value.isBlank()) {
-            throw new IllegalArgumentException(fieldName + " cannot be blank");
+            throw new InvalidInputException(fieldName + " cannot be blank");
         }
 
         return value;
@@ -42,7 +43,7 @@ public final class Validation {
         validateNotBlank(email, "Email");
 
         if (!EMAIL_PATTERN.matcher(email).matches()) {
-            throw new IllegalArgumentException("Invalid email format");
+            throw new InvalidInputException("Invalid email format");
         }
 
         return email;
@@ -50,15 +51,15 @@ public final class Validation {
 
     public static BigDecimal validateMoney(BigDecimal amount){
         if (amount == null) {
-            throw new IllegalArgumentException("Amount cannot be null");
+            throw new InvalidInputException("Amount cannot be null");
         }
 
         if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Amount must be positive");
+            throw new InvalidInputException("Amount must be positive");
         }
 
         if (amount.scale() > 2) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     "Amount cannot have more than 2 decimal places"
             );
         }
@@ -66,7 +67,7 @@ public final class Validation {
         int integerDigits = amount.precision() - amount.scale();
 
         if (integerDigits > 17) {
-            throw new IllegalArgumentException(
+            throw new InvalidInputException(
                     "Amount exceeds the supported precision"
             );
         }
@@ -78,7 +79,7 @@ public final class Validation {
         validateNotBlank(idempotencyKey, "Idempotency key");
 
         if (idempotencyKey.length() > 100){
-            throw new IllegalArgumentException("Idempotency key cannot exceed 100 characters");
+            throw new InvalidInputException("Idempotency key cannot exceed 100 characters");
         }
 
         return idempotencyKey;
