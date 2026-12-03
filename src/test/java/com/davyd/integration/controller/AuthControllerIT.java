@@ -116,6 +116,30 @@ class AuthControllerIT {
         assertOldCsrfRejectedAndFreshTokenAccepted(csrf);
     }
 
+    @Test
+    void shouldMatchEmailIgnoringCaseForRegistrationAndLogin() throws Exception {
+        String originalEmail = "Tester@Example.com";
+        CsrfSession registrationCsrf = getCsrf(new MockHttpSession());
+        mockMvc.perform(post("/auth/register")
+                        .session(registrationCsrf.session()).header(registrationCsrf.headerName(), registrationCsrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new RegisterRequest("Tester", originalEmail, PASSWORD))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value(originalEmail));
+
+        CsrfSession duplicateCsrf = getCsrf(new MockHttpSession());
+        mockMvc.perform(post("/auth/register")
+                        .session(duplicateCsrf.session()).header(duplicateCsrf.headerName(), duplicateCsrf.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new RegisterRequest("Tester", EMAIL, PASSWORD))))
+                .andExpect(status().isConflict());
+
+        MockHttpSession loginSession = login("TESTER@example.COM");
+        assertCurrentUser(loginSession, userRepository.findByEmail(EMAIL).orElseThrow().getId());
+        assertEquals(1, userRepository.count());
+        assertEquals(1, credentialsRepository.count());
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void shouldKeepAccountAndAskUserToLoginWhenAutomaticLoginFails(boolean failSavingSession) throws Exception {

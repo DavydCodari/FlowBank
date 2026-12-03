@@ -33,7 +33,7 @@ The project focuses on transactional integrity, ownership-based authorization, c
 
 ### Users and authentication
 
-- Register with a name, unique email, and password.
+- Register with a name, unique email, and password. Email matching and uniqueness are case-insensitive; the original spelling is retained.
 - Registration passwords must contain 17–128 characters; names must contain 3–50 characters.
 - Authenticate against stored password hashes.
 - Retrieve the current user's profile, change their name, and delete their profile.

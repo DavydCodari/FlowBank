@@ -57,7 +57,8 @@ public class UserService {
         try {
             return UserMapper.toResponse(userRepository.saveAndFlush(new User(name, email)));
         } catch (DataIntegrityViolationException e){
-            if (Validation.isConstraintViolation(e, "uk_users_email")){
+            if (Validation.isConstraintViolation(e, "uk_users_email")
+                    || Validation.isConstraintViolation(e, "uk_users_email_case_insensitive")){
                 throw new EmailAlreadyExistsException(email);
             }
 
