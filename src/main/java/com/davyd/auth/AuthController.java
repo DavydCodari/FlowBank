@@ -27,6 +27,10 @@ import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.time.LocalDateTime;
 
 @Tag(
         name = "Authentication",
@@ -35,6 +39,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
     private final AuthService authService;
     private final AuthenticationManager authenticationManager;
     private final SessionAuthenticationStrategy sessionAuthenticationStrategy;
@@ -91,8 +96,8 @@ public class AuthController {
                                     schema = @Schema(implementation = ErrorResponse.class))
                     ),
                     @ApiResponse(
-                            responseCode = "401",
-                            description = "Authentication after registration failed",
+                            responseCode = "500",
+                            description = "Account created, but automatic login failed; log in separately",
                             content = @Content(mediaType = "application/json",
                                     schema = @Schema(implementation = ErrorResponse.class))
                     ),
@@ -110,7 +115,7 @@ public class AuthController {
             }
     )
     @PostMapping("/register")
-    public ResponseEntity<UserResponse> register(
+    public ResponseEntity<?> register(
             @RequestBody
             @Valid
             RegisterRequest registerRequest,
@@ -120,7 +125,21 @@ public class AuthController {
         UserResponse userResponse = authService.register(registerRequest.name(), registerRequest.email(),
                 registerRequest.password());
 
-        authenticateAndSave(registerRequest.email(), registerRequest.password(), request, response);
+        try {
+            authenticateAndSave(registerRequest.email(), registerRequest.password(), request, response);
+        } catch (RuntimeException exception) {
+            SecurityContextHolder.clearContext();
+            try {
+                var session = request.getSession(false);
+                if (session != null) session.invalidate();
+            } catch (RuntimeException cleanupException) {
+                log.warn("Could not invalidate the session after automatic login failed");
+            }
+            log.warn("Account created but automatic login failed ({})", exception.getClass().getSimpleName());
+            HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
+            return ResponseEntity.status(status).body(new ErrorResponse(status.value(), status.getReasonPhrase(),
+                    "Account created, but automatic login failed. Please log in separately.", LocalDateTime.now()));
+        }
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
